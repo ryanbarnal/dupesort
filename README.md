@@ -11,7 +11,7 @@ The full user guide is in the app (**Help → DupeSort User Guide**) and at [`du
 | | Finds duplicates by | Organizing (optional) |
 |---|---|---|
 | **Music** | identical file · same artist + title + length · same *sound* (Chromaprint fingerprint, catches MP3 vs FLAC copies) | Looks up title, artist, album, album artist, genre, year, track number and cover art (MusicBrainz), plus lyrics (LRCLIB). Lyrics are embedded in the file. Files are renamed in place to `Artist - Title` (the pattern is editable). |
-| **Photos** | identical file · visually similar (perceptual hash; catches resized and re-saved copies) | Moves photos into `YYYY/MM` folders by the date taken (EXIF). |
+| **Photos** | identical file · visually similar (perceptual hash; catches resized and re-saved copies, also across formats). JPEG, PNG, GIF, WebP, TIFF, BMP, HEIC/HEIF, AVIF and camera RAW (CR2/CR3, NEF, ARW, DNG/ProRAW, ORF, RW2, RAF, PEF…; read with LibRaw, and the RAW is the copy kept) | Moves photos into `YYYY/MM` folders by the date taken (EXIF). |
 | **Videos** | identical file · same video re-encoded (frame fingerprints, needs FFmpeg) | `YYYY/MM` date folders. Renames movies to `Title (Year)` and episodes to `Show - S01E02 - Name` using TMDb. |
 | **Documents** | identical file (including AutoCAD `.dwg`/`.dxf`) · same text in different files or formats (e.g. a `.docx` and its `.pdf`); two PDFs must also look the same, so different drawings with the same title block don't match | Sorts into PDF / Word / Spreadsheets / Presentations / Text / eBooks / Drawings folders. |
 

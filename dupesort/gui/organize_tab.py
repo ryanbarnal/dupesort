@@ -46,7 +46,13 @@ class PlanTab(QWidget):
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Interactive)
         self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.horizontalHeader().setToolTip("Click a column heading to sort by it")
+        # Sort only when a heading is clicked (automatic sorting moves rows as they're ticked).
+        header = self.table.horizontalHeader()
+        header.setToolTip("Click a column heading to sort by it; click again to reverse")
+        header.setSortIndicatorShown(True)
+        header.setSectionsClickable(True)
+        self._sort = (-1, Qt.AscendingOrder)
+        header.sectionClicked.connect(self._heading_clicked)
         for col, w in enumerate((50, 220, 260)):
             self.table.horizontalHeader().resizeSection(col, w)
 
@@ -64,6 +70,13 @@ class PlanTab(QWidget):
         lay.addLayout(self.controls)
         lay.addWidget(self.table, 1)
         lay.addLayout(bottom)
+
+    def _heading_clicked(self, column: int) -> None:
+        order = (Qt.DescendingOrder if column == self._sort[0] and self._sort[1] == Qt.AscendingOrder
+                 else Qt.AscendingOrder)
+        self._sort = (column, order)
+        self.table.horizontalHeader().setSortIndicator(column, order)
+        self.table.sortItems(column, order)
 
     # hooks
     def build_controls(self, row: QHBoxLayout) -> None:
@@ -99,7 +112,6 @@ class PlanTab(QWidget):
     def _show_plan(self, plan) -> None:
         self.plan = plan
         self.page.status.setText("")
-        self.table.setSortingEnabled(False)  # fill, then let the headings sort
         self.table.setRowCount(len(plan))
         for row, (f, target, extra) in enumerate(plan):
             check = QTableWidgetItem()
@@ -114,7 +126,6 @@ class PlanTab(QWidget):
                     item = QTableWidgetItem(text)
                     item.setToolTip(text)
                     self.table.setItem(row, col, item)
-        self.table.setSortingEnabled(True)
         skipped = len(self.page.groups) and sum(len(g.duplicates) for g in self.page.groups)
         self.summary.setText(f"{len(plan)} files will change." +
                              (f" {skipped} unmoved duplicates are left out." if skipped else ""))
