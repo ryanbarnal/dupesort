@@ -56,9 +56,28 @@ jobs:
           mkdir -p bin && cd bin
           curl -sSL -o fpcalc.tar.gz https://github.com/acoustid/chromaprint/releases/download/v1.5.1/chromaprint-fpcalc-1.5.1-macos-universal.tar.gz
           tar -xzf fpcalc.tar.gz --strip-components=1 && rm fpcalc.tar.gz
-          curl -sSL -o ffmpeg.zip https://www.osxexperts.net/ffmpeg9arm.zip && unzip -qo ffmpeg.zip ffmpeg
-          curl -sSL -o ffprobe.zip https://www.osxexperts.net/ffprobe9arm.zip && unzip -qo ffprobe.zip ffprobe
-          rm -f *.zip && chmod +x * && ./fpcalc -version && ./ffprobe -version | head -1
+          # Static Apple-silicon FFmpeg builds. Each source is tried in turn, and a download
+          # only counts if the program inside actually runs (sites change their links).
+          get() {  # get NAME URL...
+            local name=$1; shift
+            for url in "$@"; do
+              rm -rf dl && mkdir dl
+              if curl -fsSL --retry 2 -o dl/a.zip "$url" && unzip -qo dl/a.zip -d dl 2>/dev/null; then
+                local found
+                found=$(find dl -type f -name "$name" | head -1)
+                if [ -n "$found" ] && chmod +x "$found" && "$found" -version >/dev/null 2>&1; then
+                  mv "$found" "./$name" && rm -rf dl && echo "$name from $url" && return 0
+                fi
+              fi
+              echo "::warning::$name: $url didn't give a working program, trying the next source"
+            done
+            echo "::error::Couldn't download a working $name for macOS" && return 1
+          }
+          get ffmpeg https://www.osxexperts.net/ffmpeg9arm.zip \
+            https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffmpeg.zip
+          get ffprobe https://www.osxexperts.net/ffprobe9arm.zip \
+            https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffprobe.zip
+          chmod +x * && ./fpcalc -version && ./ffprobe -version | head -1
           cd .. && packaging/build_macos.sh
 
       - name: Linux archive
