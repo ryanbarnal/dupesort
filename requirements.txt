@@ -3,6 +3,7 @@ mutagen>=1.47
 Pillow>=10.0
 ImageHash>=4.3
 pillow-heif>=0.16
+rawpy>=0.19  # camera RAW photos (LibRaw)
 pypdf>=5.0
 requests>=2.31
 platformdirs>=4.0

@@ -13,14 +13,23 @@ DUPLICATES_DIR = "_Duplicates"
 # Originals that a conversion replaced in place (see convert.audio); never scanned.
 CONVERTED_DIR = "_Converted"
 
+# Camera RAW files (read through LibRaw / rawpy): Canon, Nikon, Sony, Adobe & Apple ProRAW DNG,
+# Olympus, Panasonic, Fujifilm, Pentax, Samsung, Leica, Hasselblad, Phase One, Kodak, Minolta…
+RAW_EXTENSIONS = {
+    ".cr2", ".cr3", ".crw", ".nef", ".nrw", ".arw", ".srf", ".sr2", ".dng", ".orf", ".rw2",
+    ".raf", ".pef", ".srw", ".rwl", ".3fr", ".fff", ".iiq", ".erf", ".kdc", ".dcr", ".mrw",
+    ".mos", ".x3f", ".raw",
+}
+
 CATEGORY_EXTENSIONS = {
     "music": {
         ".mp3", ".flac", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wma",
         ".wav", ".aiff", ".aif", ".ape", ".wv", ".alac",
     },
     "photos": {
-        ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp",
-        ".heic", ".heif",
+        ".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp",
+        ".heic", ".heif", ".avif", ".ico",  # Apple / newer phone formats
+        *RAW_EXTENSIONS,
     },
     "videos": {
         ".mp4", ".m4v", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm",

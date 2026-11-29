@@ -215,18 +215,19 @@ class DuplicateTree(QTreeWidget):
         self._updating = False
         # Click a column heading to sort (again to reverse). Groups stay together: groups
         # sort among themselves and the files in each group sort the same way.
+        # Sorting happens only when a heading is clicked, never on its own: Qt's automatic
+        # sorting re-sorts as soon as a value changes, so ticking a second copy (which changes
+        # the space a group frees) made the group jump elsewhere in the list.
         h.setSectionsClickable(True)
         h.setSortIndicatorShown(True)
+        h.sectionClicked.connect(self._heading_clicked)
+        self._sort = (2, Qt.DescendingOrder)  # most space to free first
         self.setToolTip("Click a column heading to sort by it; click again to reverse.")
         self.itemChanged.connect(self._on_changed)
         self.currentItemChanged.connect(self._on_current)
 
     def set_groups(self, groups: list[DuplicateGroup]) -> None:
         self._updating = True
-        column, order = self.sortColumn(), self.header().sortIndicatorOrder()
-        if not self.groups and not groups or not self.isSortingEnabled():
-            column, order = 2, Qt.DescendingOrder  # first time: most space to free first
-        self.setSortingEnabled(False)  # fill first, then sort once
         self.clear()
         self.groups = groups
         for gi, g in enumerate(groups):
@@ -260,9 +261,31 @@ class DuplicateTree(QTreeWidget):
                 top.addChild(child)
             self.addTopLevelItem(top)
             top.setExpanded(gi < 200)
-        self.setSortingEnabled(True)
-        self.sortByColumn(column, order)
+        self._apply_sort()
         self._updating = False
+
+    # --- sorting (only when asked) --------------------------------------------------------
+    def _heading_clicked(self, column: int) -> None:
+        if column == self._sort[0]:  # the same heading again: reverse
+            order = Qt.AscendingOrder if self._sort[1] == Qt.DescendingOrder else Qt.DescendingOrder
+        else:  # sizes and dates start biggest/newest first; text starts at A
+            order = Qt.DescendingOrder if column in (2, 4) else Qt.AscendingOrder
+        self.sort_by(column, order)
+
+    def sort_by(self, column: int, order=Qt.AscendingOrder) -> None:
+        self._sort = (column, order)
+        self._apply_sort()
+
+    def _apply_sort(self) -> None:
+        column, order = self._sort
+        self.header().setSortIndicator(column, order)  # SortItem reads the column from here
+        self.sortItems(column, order)
+        was = self._updating
+        self._updating = True
+        for i in range(self.topLevelItemCount()):  # number the groups as they now appear
+            top = self.topLevelItem(i)
+            top.setText(0, f"Group {i + 1}: {top.childCount()} files")
+        self._updating = was
 
     def _on_changed(self, item: QTreeWidgetItem, column: int) -> None:
         if self._updating or column != 0:

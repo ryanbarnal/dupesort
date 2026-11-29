@@ -372,22 +372,39 @@ def test_results_can_be_sorted(app, tmp_path, monkeypatch):
     tree.set_groups([small, big])
     top = lambda: [tree.topLevelItem(i).child(0).text(0) for i in range(tree.topLevelItemCount())]
     # Starts with the most space to free first.
-    assert tree.sortColumn() == 2 and top()[0].startswith("apple")
-    tree.sortByColumn(2, Qt.AscendingOrder)  # by size, as numbers: 900 B before 10 KB
+    assert tree.header().sortIndicatorSection() == 2 and top()[0].startswith("apple")
+    tree.sort_by(2, Qt.AscendingOrder)  # by size, as numbers: 900 B before 10 KB
     assert top()[0].startswith("zebra")
-    tree.sortByColumn(0, Qt.AscendingOrder)  # by name: groups, and files inside each group
+    tree.sort_by(0, Qt.AscendingOrder)  # by name: groups, and files inside each group
     assert [tree.topLevelItem(0).child(i).text(0) for i in range(2)] == ["apple (1).pdf", "apple.pdf"]
-    tree.sortByColumn(1, Qt.DescendingOrder)  # by folder
+    tree.sort_by(1, Qt.DescendingOrder)  # by folder
     assert tree.topLevelItem(0).child(0).text(1).endswith("d")
 
     # Ticking after sorting changes the file shown on that row.
-    tree.sortByColumn(0, Qt.AscendingOrder)
+    tree.sort_by(0, Qt.AscendingOrder)
     row = tree.topLevelItem(0).child(0)  # "apple (1).pdf", the second file of `big`
     row.setCheckState(0, Qt.Checked)
     assert big.keep == {0, 1}
     # Redrawing keeps the chosen sort.
     tree.set_groups([small, big])
-    assert tree.sortColumn() == 0 and top()[0].startswith("apple")
+    assert tree.header().sortIndicatorSection() == 0 and top()[0].startswith("apple")
+    # Groups are numbered as they appear.
+    assert [tree.topLevelItem(i).text(0) for i in range(2)] == ["Group 1: 2 files", "Group 2: 2 files"]
+
+    # Ticking a second copy doesn't move the group (it did: the list re-sorted itself).
+    big.keep, small.keep = {0}, {0}
+    tree.set_groups([small, big])
+    tree.sort_by(2, Qt.DescendingOrder)  # by space to free: the apples (10 KB) first
+    order = top()
+    assert order[0].startswith("apple")
+    first = tree.topLevelItem(0)
+    unticked = next(first.child(i) for i in range(2) if first.child(i).checkState(0) != Qt.Checked)
+    unticked.setCheckState(0, Qt.Checked)  # keep both apples: the group now frees nothing
+    app.processEvents()
+    assert top() == order  # it stays where it is
+    assert first.text(2) == "0 B"  # the number still updates
+    tree.sort_by(2, Qt.DescendingOrder)  # sorting again uses it
+    assert top()[0].startswith("zebra")
 
     # Preview tables sort too, and Rename ticked still renames the right files.
     for name in ("dust.mp3", "zz top.mp3", "abba.mp3"):
@@ -401,7 +418,8 @@ def test_results_can_be_sorted(app, tmp_path, monkeypatch):
     end = time.time() + 10
     while music.task is not None and time.time() < end:
         app.processEvents()
-    tab.table.sortByColumn(1, Qt.DescendingOrder)
+    tab._heading_clicked(1)
+    tab._heading_clicked(1)  # twice: Z to A
     names = [tab.table.item(r, 1).text() for r in range(3)]
     assert names == ["zz top.mp3", "dust.mp3", "abba.mp3"]
     tab.table.item(0, 0).setCheckState(Qt.Unchecked)  # leave "zz top.mp3" alone

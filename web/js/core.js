@@ -10,7 +10,10 @@ export const CATEGORIES = {
   },
   photos: {
     label: 'Photos',
-    exts: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'heic', 'heif', 'avif'],
+    // RAW and HEIC are found as identical copies (browsers can't open them to compare looks).
+    exts: ['jpg', 'jpeg', 'jpe', 'jfif', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'heic', 'heif', 'avif', 'ico',
+      'cr2', 'cr3', 'crw', 'nef', 'nrw', 'arw', 'srf', 'sr2', 'dng', 'orf', 'rw2', 'raf', 'pef', 'srw', 'rwl',
+      '3fr', 'fff', 'iiq', 'erf', 'kdc', 'dcr', 'mrw', 'mos', 'x3f', 'raw'],
   },
   videos: {
     label: 'Videos',
