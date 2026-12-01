@@ -41,8 +41,8 @@ class ActivateDialog(QDialog):
         self.activate_btn.setDefault(True)
         icons.attach(self.activate_btn, "check")  # after setDefault: drawn in the button's colour
         self.activate_btn.clicked.connect(self._activate)
-        buy = icons.attach(QPushButton("Get a license"), "mail")
-        buy.clicked.connect(lambda: QDesktopServices.openUrl(buy_url()))
+        buy = icons.attach(QPushButton("Buy a license"), "check")
+        buy.clicked.connect(self._buy)
         close = QPushButton("Not now" if not st.licensed else "Close")
         close.clicked.connect(self.reject)
         row = QHBoxLayout()
@@ -79,7 +79,16 @@ class ActivateDialog(QDialog):
                 (f"To {reason}, please activate {APP_NAME}. " if reason else
                  f"To change files again, please activate {APP_NAME}. ") +
                 "Scanning, results, previews and <b>Undo</b> in History keep working.<br><br>"
-                "<b>Get a license</b> to buy one; your key arrives by email.")
+                "<b>Buy a license</b> to get one (pay once); your key arrives by email.")
+
+    def _buy(self) -> None:
+        """The in-app Buy window (price and payment methods from ryanbarnal.com), or BUY_URL."""
+        if BUY_URL:
+            QDesktopServices.openUrl(QUrl(BUY_URL))
+            return
+        from .buy_dialog import BuyDialog
+
+        BuyDialog(self).exec()
 
     def _activate(self) -> None:
         ok, text = licensing.activate(self.key.toPlainText())
