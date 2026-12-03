@@ -88,3 +88,31 @@ def test_autocad_files_are_scanned_and_sorted(tmp_path):
     assert groups_for(tmp_path) == [["A-101 old.dwg", "A-101.dwg"]]  # identical copies only
     moves = documents.plan_type_moves(scan([tmp_path], "documents"))
     assert {t.parent.name for _, t in moves} == {"Drawings"}
+
+
+def test_heavy_drawings_are_read_quickly_with_their_text(tmp_path):
+    """A drawing with a huge amount of line work: pypdf gave up on it after seconds per page
+    (so a folder of drawings looked stuck); PDFium reads it, title block included."""
+    import random
+    import time
+
+    pytest.importorskip("pypdfium2")
+    rnd = random.Random(1)
+    lines = [(round(rnd.uniform(30, 800)), round(rnd.uniform(200, 560)),
+              round(rnd.uniform(30, 800)), round(rnd.uniform(200, 560))) for _ in range(400_000)]
+    pdf = make_pdf(tmp_path / "heavy.pdf", lines, pages=2)
+    start = time.monotonic()
+    text = documents.extract_text(pdf)
+    assert time.monotonic() - start < 10
+    assert "NORTHSIDE LOGISTICS" in text and text.count("COPYRIGHT RESERVED") == 2
+
+
+def test_reading_reports_every_file(tmp_path):
+    for n in range(3):
+        (tmp_path / f"note{n}.txt").write_text(f"note {n} " * 50)
+    seen = []
+    documents.find_duplicates(scan([tmp_path], "documents"), Settings(),
+                              progress=lambda d, t, text: seen.append(text))
+    reading = [t for t in seen if t.startswith("Reading")]
+    assert [t.split(":")[0] for t in reading] == ["Reading 1 of 3", "Reading 2 of 3", "Reading 3 of 3"]
+    assert sorted(t.split(": ")[1] for t in reading) == ["note0.txt", "note1.txt", "note2.txt"]

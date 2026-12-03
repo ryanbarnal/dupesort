@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import time
 import zipfile
 from collections import defaultdict
 from pathlib import Path
@@ -15,6 +16,7 @@ from .core.scanner import FileEntry
 from .core.longpath import lp
 
 MAX_TEXT = 2_000_000
+MAX_PAGES = 50  # pages of a PDF read for its text
 NUM_PERM, BANDS = 128, 32
 ROWS = NUM_PERM // BANDS
 _MASK = (1 << 61) - 1
@@ -62,10 +64,7 @@ def extract_text(path: Path) -> str:
             raw = re.sub(r"\\'[0-9a-f]{2}|\\[a-z]+-?\d* ?|[{}]", " ", raw)
             return raw
         if ext == ".pdf":
-            from pypdf import PdfReader
-
-            reader = PdfReader(lp(path))
-            return "\n".join((p.extract_text() or "") for p in reader.pages[:50])
+            return pdf_text(path)
         if ext in _ZIP_PARTS:
             pattern, chunks = _ZIP_PARTS[ext], []
             with zipfile.ZipFile(lp(path)) as z:
@@ -78,6 +77,36 @@ def extract_text(path: Path) -> str:
     except Exception:
         return ""
     return ""  # legacy binary formats (.doc/.xls/.ppt): exact matching only
+
+
+def pdf_text(path: Path, max_pages: int = MAX_PAGES) -> str:
+    """The text of a PDF's first pages. Read with PDFium, which takes well under a second
+    even for a drawing with hundreds of thousands of lines; pypdf (pure Python) took minutes
+    on such files, so a folder of drawings looked as if the scan had stopped."""
+    try:
+        import pypdfium2 as pdfium
+    except ImportError:  # pragma: no cover - always bundled
+        from pypdf import PdfReader
+
+        reader = PdfReader(lp(path))
+        return "\n".join((p.extract_text() or "") for p in reader.pages[:max_pages])
+    doc = pdfium.PdfDocument(lp(path))
+    try:
+        chunks, size = [], 0
+        for i in range(min(len(doc), max_pages)):
+            page = doc[i]
+            textpage = page.get_textpage()
+            try:
+                chunks.append(textpage.get_text_range())
+            finally:
+                textpage.close()
+                page.close()
+            size += len(chunks[-1])
+            if size >= MAX_TEXT:
+                break
+        return "\n".join(chunks)
+    finally:
+        doc.close()
 
 
 def _words(text: str) -> list[str]:
@@ -141,23 +170,40 @@ def pages_look_alike(a, b) -> bool:
     return matched / total >= PAGE_MATCH
 
 
+class _Throttle:
+    """Passes progress on at most a few times a second, so quick steps over a big library
+    don't flood the window with updates."""
+
+    def __init__(self, progress, every: float = 0.15) -> None:
+        self.progress, self.every, self.last = progress, every, 0.0
+
+    def __call__(self, done: int, total: int, text: str) -> None:
+        now = time.monotonic()
+        if self.progress and now - self.last >= self.every:
+            self.last = now
+            self.progress(done, total, text)
+
+
 def find_duplicates(files: list[FileEntry], settings,
                     progress: Optional[Callable[[int, int, str], None]] = None,
                     cancelled: Callable[[], bool] = lambda: False) -> list[DuplicateGroup]:
-    found = [("Identical file", find_exact_duplicates(files, cancelled=cancelled))]
+    say = _Throttle(progress)
+    found = [("Identical file", find_exact_duplicates(
+        files, progress=lambda d, t: say(d, t, "Looking for identical files…"),
+        cancelled=cancelled))]
     sigs: dict[int, list[int]] = {}
     words: dict[int, tuple[int, int]] = {}  # word count, hash of the exact words
     for n, f in enumerate(files):
         if cancelled():
             return merge_groups(found)
+        if progress:  # every file, so one that takes a while shows which it is
+            progress(n, len(files), f"Reading {n + 1} of {len(files)}: {f.path.name}")
         text = extract_text(f.path)
         sig = minhash(text)
         if sig:
             sigs[n] = sig
             w = _words(text)
             words[n] = (len(w), hash(tuple(w)))
-        if progress and n % 5 == 0:
-            progress(n + 1, len(files), f"Reading: {f.path.name}")
 
     # Locality-sensitive hashing: only compare documents sharing a band.
     buckets: dict[tuple, list[int]] = defaultdict(list)
@@ -184,7 +230,10 @@ def find_duplicates(files: list[FileEntry], settings,
         return not pdf or pages_look_alike(look(a), look(b))
 
     checked, pairs = set(), []
-    for members in buckets.values():
+    for k, members in enumerate(buckets.values()):
+        if cancelled():
+            break
+        say(k, len(buckets), "Comparing documents…")
         for i, a in enumerate(members):
             for b in members[i + 1:]:
                 if (a, b) in checked:
