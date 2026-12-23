@@ -118,7 +118,7 @@ The same page also works without the program: open `packaging/DupeSort Key Maker
 
 ## Installing
 
-- **macOS:** open `DupeSort-<version>-macOS-arm64.dmg` and drag **DupeSort** onto **Applications**. If the build isn't signed with an Apple Developer ID, macOS warns the first time it opens: right-click the app → **Open** → **Open**. On recent macOS versions you may need **System Settings → Privacy & Security → Open Anyway** instead.
+- **macOS:** open `DupeSort-<version>-macOS-x86_64.dmg` (it runs on Apple Silicon and Intel Macs) and drag **DupeSort** onto **Applications**. If the build isn't signed with an Apple Developer ID, macOS warns the first time it opens: right-click the app → **Open** → **Open**. On recent macOS versions you may need **System Settings → Privacy & Security → Open Anyway** instead.
 - **Windows:** run `DupeSort-<version>-Windows-Setup.exe`. It installs for your user account without admin rights (all users can be chosen instead), adds a Start-menu entry and, optionally, a desktop shortcut. Remove it from **Settings → Apps**. Unsigned installers trigger SmartScreen: click **More info → Run anyway**.
 
 Your settings and undo history are kept when you uninstall or upgrade.
