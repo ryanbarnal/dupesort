@@ -49,14 +49,52 @@ def test_setting_the_clock_back_does_not_add_days():
 def test_trial_survives_one_copy_being_deleted_and_edits_are_caught():
     L.status(T0)
     L.status(T0 + 20 * DAY)
-    config, data = L._files()
+    config, data, shared = L._files()
     config.unlink()  # the other copy still knows when the trial began
     assert L.status(T0 + 20 * DAY).days_left == 10
     rec = json.loads(config.read_text())
     rec["start"] = T0 + 19 * DAY  # moving the start date forward by hand…
     config.write_text(json.dumps(rec))
     data.write_text(json.dumps(rec))
+    shared.write_text(json.dumps(rec))
     assert L.status(T0 + 20 * DAY).days_left == 0  # …ends the trial instead
+
+
+def as_user(monkeypatch, tmp_path, name):
+    """Another account on the same computer: its own folders, the same shared one."""
+    monkeypatch.setenv("DUPESORT_DATA", str(tmp_path / name / "data"))
+    monkeypatch.setenv("DUPESORT_CONFIG", str(tmp_path / name / "config"))
+
+
+def test_a_key_entered_once_works_for_every_user_of_the_computer(signer, monkeypatch, tmp_path):
+    as_user(monkeypatch, tmp_path, "ana")
+    L.status(T0)
+    ok, _ = L.activate(L.make_key(SECRET, "Ana Cruz"))
+    assert ok
+    as_user(monkeypatch, tmp_path, "ben")  # signs in later, after the trial would be over
+    st = L.status(T0 + 100 * DAY)
+    assert st.licensed and st.licensed.name == "Ana Cruz" and st.can_change_files
+    # Ben's own copy remembers it too, so it lasts even if the shared copy goes.
+    (tmp_path / "_shared" / "license.json").unlink()
+    assert L.status(T0 + 101 * DAY).licensed.name == "Ana Cruz"
+
+
+def test_a_new_user_does_not_start_a_new_trial(monkeypatch, tmp_path):
+    as_user(monkeypatch, tmp_path, "ana")
+    L.status(T0)
+    as_user(monkeypatch, tmp_path, "ben")
+    assert L.status(T0 + 25 * DAY).days_left == 5
+    as_user(monkeypatch, tmp_path, "cara")
+    assert not L.status(T0 + 31 * DAY).can_change_files
+
+
+def test_without_a_shared_folder_each_user_keeps_their_own(signer, monkeypatch, tmp_path):
+    monkeypatch.setenv("DUPESORT_SHARED", str(tmp_path / "missing"))  # Linux, not set up
+    as_user(monkeypatch, tmp_path, "ana")
+    L.status(T0)
+    assert L.activate(L.make_key(SECRET, "Ana Cruz"))[0]
+    assert not (tmp_path / "missing").exists()
+    assert L.status(T0 + 40 * DAY).licensed.name == "Ana Cruz"
 
 
 def test_keys(signer):
