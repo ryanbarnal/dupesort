@@ -6,6 +6,22 @@ A desktop app for Windows, macOS and Linux, created by **Ryan Ocbina Barnal**. I
 
 The full user guide is in the app (**Help → DupeSort User Guide**) and at [`dupesort/gui/guide.html`](dupesort/gui/guide.html).
 
+<!-- downloads:start (written by packaging/readme_downloads.py after each release; edits here are replaced) -->
+## Download
+
+**Latest version: 0.3.6**, released 3 December 2026. [What's new](https://github.com/ryanbarnal/dupesort/releases/tag/v0.3.6) · [All versions](https://github.com/ryanbarnal/dupesort/releases)
+
+| Computer | Installer | Size |
+| --- | --- | --- |
+| Windows 10 and 11 (64-bit) | [DupeSort-0.3.6-Windows-Setup.exe](https://github.com/ryanbarnal/dupesort/releases/download/v0.3.6/DupeSort-0.3.6-Windows-Setup.exe) | 189 MB |
+| Mac with Apple silicon (M1 and later) | [DupeSort-0.3.6-macOS-arm64.dmg](https://github.com/ryanbarnal/dupesort/releases/download/v0.3.6/DupeSort-0.3.6-macOS-arm64.dmg) | 139 MB |
+| Linux (64-bit, .tar.gz) | [DupeSort-linux-x86_64.tar.gz](https://github.com/ryanbarnal/dupesort/releases/download/v0.3.6/DupeSort-linux-x86_64.tar.gz) | 156 MB |
+
+Or do a quick check in the browser, no installation: [dupesort.ryanbarnal.com](https://dupesort.ryanbarnal.com/).
+The installers aren't code-signed yet: on Windows choose **More info → Run anyway**; on a Mac, right-click the
+app and choose **Open** the first time. More in [Installing](#installing).
+<!-- downloads:end -->
+
 ## What it does
 
 | | Finds duplicates by | Organizing (optional) |
