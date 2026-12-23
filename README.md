@@ -9,11 +9,11 @@ The full user guide is in the app (**Help → DupeSort User Guide**) and at [`du
 <!-- downloads:start (written by packaging/readme_downloads.py after each release; edits here are replaced) -->
 ## Download
 
-**Latest version: 0.3.7**, released 23 December 2026. [What's new](https://github.com/ryanbarnal/dupesort/releases/tag/v0.3.7) · [All versions](https://github.com/ryanbarnal/dupesort/releases)
+**Latest version: 0.3.8**, released 23 December 2026. [What's new](https://github.com/ryanbarnal/dupesort/releases/tag/v0.3.8) · [All versions](https://github.com/ryanbarnal/dupesort/releases)
 
 | Computer | Installer | Size |
 | --- | --- | --- |
-| Linux (64-bit, .tar.gz) | [DupeSort-linux-x86_64.tar.gz](https://github.com/ryanbarnal/dupesort/releases/download/v0.3.7/DupeSort-linux-x86_64.tar.gz) | 156 MB |
+| Windows 10 and 11 (64-bit) | [DupeSort-0.3.8-Windows-Setup.exe](https://github.com/ryanbarnal/dupesort/releases/download/v0.3.8/DupeSort-0.3.8-Windows-Setup.exe) | 190 MB |
 
 Or do a quick check in the browser, no installation: [dupesort.ryanbarnal.com](https://dupesort.ryanbarnal.com/).
 The installers aren't code-signed yet: on Windows choose **More info → Run anyway**; on a Mac, right-click the
