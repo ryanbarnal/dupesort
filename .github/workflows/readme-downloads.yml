@@ -1,0 +1,43 @@
+# Keeps the Download section at the top of README.md (this repository's front page) up to date: after every
+# run of the build workflow it is rewritten from the latest release (packaging/readme_downloads.py) and
+# committed if it changed. Run it by hand from the Actions tab at any time.
+name: README downloads
+
+on:
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-downloads
+  cancel-in-progress: false
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Write the Download section from the latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/${{ github.repository }}/releases/latest" > "$RUNNER_TEMP/release.json"
+          python packaging/readme_downloads.py "$RUNNER_TEMP/release.json"
+      - name: Commit it if it changed
+        run: |
+          if git diff --quiet -- README.md; then echo "The README is up to date."; exit 0; fi
+          v=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['tag_name'])" "$RUNNER_TEMP/release.json")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "README: downloads for DupeSort $v" -- README.md
+          git push

@@ -124,7 +124,7 @@ powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1 -FetchHelpe
 ```
 Output: `dist\DupeSort-<version>-Windows-Setup.exe`. `-FetchHelpers` downloads the Windows versions of fpcalc (Chromaprint) and FFmpeg (BtbN builds) so they are bundled.
 
-**All platforms at once:** push a tag such as `v0.1.0` to GitHub. `.github/workflows/build.yml` tests the app, builds the DMG, the Setup.exe and a Linux `.tar.gz`, and attaches them to a GitHub release.
+**All platforms at once:** push a tag such as `v0.1.0` to GitHub. `.github/workflows/build.yml` tests the app, builds the DMG, the Setup.exe and a Linux `.tar.gz`, and attaches them to a GitHub release. Afterwards the **README downloads** workflow rewrites the Download section at the top of this README from the new release, and ryanbarnal.com picks up the new version within 3 hours, so nothing needs updating by hand.
 
 The app icon is drawn by `packaging/make_icons.py`, which writes `icon.png`, `icon.ico` and `icon.icns`.
 
