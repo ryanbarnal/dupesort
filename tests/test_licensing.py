@@ -89,7 +89,9 @@ def test_a_new_user_does_not_start_a_new_trial(monkeypatch, tmp_path):
 
 
 def test_without_a_shared_folder_each_user_keeps_their_own(signer, monkeypatch, tmp_path):
-    monkeypatch.setenv("DUPESORT_SHARED", str(tmp_path / "missing"))  # Linux, not set up
+    # Linux, where nobody made the folder (Windows and macOS make it themselves).
+    monkeypatch.setattr(L.sys, "platform", "linux")
+    monkeypatch.setenv("DUPESORT_SHARED", str(tmp_path / "missing"))
     as_user(monkeypatch, tmp_path, "ana")
     L.status(T0)
     assert L.activate(L.make_key(SECRET, "Ana Cruz"))[0]
@@ -214,3 +216,15 @@ else console.log(JSON.stringify(await K.readKey(arg, await K.publicKeyOf(secret)
     py_key = L.make_key(SECRET, "Ryan Ocbina Barnal", "2026-11-25")
     assert json.loads(run("read", SECRET.hex(), py_key)) == {
         "name": "Ryan Ocbina Barnal", "issued": "2026-11-25"}
+
+
+def test_windows_and_macos_make_the_shared_folder(signer, monkeypatch, tmp_path):
+    monkeypatch.setattr(L, "_open_to_all", lambda path: None)  # no icacls / chmod in tests
+    for n, platform in enumerate(("win32", "darwin")):
+        monkeypatch.setattr(L.sys, "platform", platform)
+        shared = tmp_path / f"shared-{platform}"
+        monkeypatch.setenv("DUPESORT_SHARED", str(shared))
+        as_user(monkeypatch, tmp_path, f"ana-{n}")
+        L.status(T0)
+        assert L.activate(L.make_key(SECRET, "Ana Cruz"))[0]
+        assert (shared / "license.json").is_file()
