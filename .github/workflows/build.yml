@@ -1,4 +1,5 @@
-# Builds the DupeSort installers: a .dmg for macOS (Apple Silicon), a Setup.exe
+# Builds the DupeSort installers: a .dmg for macOS (Intel, which also runs on Apple
+# Silicon through Rosetta), a Setup.exe
 # for Windows, and a .tar.gz for Linux. Runs on every v* tag (and attaches the
 # installers to a GitHub release) or manually from the Actions tab.
 name: build
@@ -13,7 +14,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-22.04]
+        # Intel Macs: GitHub's Apple-silicon machines were often too busy to take the job
+        # (0.3.8's Mac build was cancelled four times), and an Intel app runs on every Mac.
+        os: [windows-latest, macos-15-intel, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -56,7 +59,7 @@ jobs:
           mkdir -p bin && cd bin
           curl -sSL -o fpcalc.tar.gz https://github.com/acoustid/chromaprint/releases/download/v1.5.1/chromaprint-fpcalc-1.5.1-macos-universal.tar.gz
           tar -xzf fpcalc.tar.gz --strip-components=1 && rm fpcalc.tar.gz
-          # Static Apple-silicon FFmpeg builds. Each source is tried in turn, and a download
+          # Static Intel FFmpeg builds. Each source is tried in turn, and a download
           # only counts if the program inside actually runs (sites change their links).
           get() {  # get NAME URL...
             local name=$1; shift
@@ -73,10 +76,12 @@ jobs:
             done
             echo "::error::Couldn't download a working $name for macOS" && return 1
           }
-          get ffmpeg https://www.osxexperts.net/ffmpeg9arm.zip \
-            https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffmpeg.zip
-          get ffprobe https://www.osxexperts.net/ffprobe9arm.zip \
-            https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffprobe.zip
+          get ffmpeg https://evermeet.cx/ffmpeg/getrelease/zip \
+            https://ffmpeg.martin-riedl.de/redirect/latest/macos/amd64/release/ffmpeg.zip \
+            https://www.osxexperts.net/ffmpeg9intel.zip
+          get ffprobe https://evermeet.cx/ffmpeg/getrelease/ffprobe/zip \
+            https://ffmpeg.martin-riedl.de/redirect/latest/macos/amd64/release/ffprobe.zip \
+            https://www.osxexperts.net/ffprobe9intel.zip
           chmod +x * && ./fpcalc -version && ./ffprobe -version | head -1
           cd .. && packaging/build_macos.sh
 
