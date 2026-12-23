@@ -7,6 +7,10 @@ name and the date it was issued.
 After the trial, DupeSort still scans, shows results and previews; only actions that change
 files (moving, writing tags, renaming, organizing, converting) need activation. Undo always
 works.
+
+The trial and the key belong to the computer, not to one account: a copy is kept in a folder
+every account can use (``shared_dir``), so a key entered once works for every user of that
+computer, and a new account doesn't start a new trial.
 """
 
 from __future__ import annotations
@@ -16,6 +20,8 @@ import hashlib
 import hmac
 import json
 import os
+import subprocess
+import sys
 import time
 from dataclasses import dataclass
 from datetime import date
@@ -183,13 +189,47 @@ def read_key(text: str, public_hex: Optional[str] = None) -> Optional[License]:
 _SALT = b"DupeSort trial v1"  # makes casual edits of the saved dates obvious
 
 
+def shared_dir() -> Optional[Path]:
+    """The folder every account on this computer can use, or None.
+
+    Windows: C:\\ProgramData\\DupeSort. macOS: /Users/Shared/DupeSort. Linux has no such
+    folder that a user may create, so there it is /var/lib/dupesort only if an administrator
+    has made it (``sudo mkdir -m 777 /var/lib/dupesort``)."""
+    override = os.environ.get("DUPESORT_SHARED")
+    if override is not None:
+        return Path(override) if override else None
+    if sys.platform == "win32":
+        return Path(os.environ.get("PROGRAMDATA") or r"C:\ProgramData") / APP_NAME
+    if sys.platform == "darwin":
+        return Path("/Users/Shared") / APP_NAME
+    return Path("/var/lib/dupesort")
+
+
 def _files() -> list[Path]:
     # Imported here so packaging/license_tool.py runs on a plain Python install.
     from platformdirs import user_config_dir, user_data_dir
 
     config = Path(os.environ.get("DUPESORT_CONFIG", user_config_dir(APP_NAME, False)))
     data = Path(os.environ.get("DUPESORT_DATA", user_data_dir(APP_NAME, False)))
-    return [config / "license.json", data / ".trial"]
+    files = [config / "license.json", data / ".trial"]
+    shared = shared_dir()
+    if shared is not None:
+        files.append(shared / "license.json")
+    return files
+
+
+def _open_to_all(path: Path) -> None:
+    """Let every account on this computer change ``path`` (best effort: only its owner can)."""
+    try:
+        if sys.platform == "win32":
+            if path.is_dir():  # Users (by SID, so any language): modify, passed on to files
+                subprocess.run(["icacls", str(path), "/grant", "*S-1-5-32-545:(OI)(CI)M"],
+                               capture_output=True, timeout=15,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        else:
+            os.chmod(path, 0o777 if path.is_dir() else 0o666)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def _sign_record(rec: dict) -> str:
@@ -221,10 +261,19 @@ def _load() -> dict:
 def _save(rec: dict) -> None:
     rec = {k: rec[k] for k in ("start", "seen", "key") if k in rec}
     rec["mac"] = _sign_record(rec)
+    shared = shared_dir()
     for f in _files():
+        is_shared = shared is not None and f.parent == shared
         try:
+            if is_shared and not f.parent.is_dir():
+                if sys.platform not in ("win32", "darwin"):
+                    continue  # Linux: only a folder an administrator made
+                f.parent.mkdir(parents=True)
+                _open_to_all(f.parent)
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(json.dumps(rec), encoding="utf-8")
+            if is_shared:
+                _open_to_all(f)
         except OSError:
             pass
 
@@ -274,11 +323,11 @@ def activate(text: str) -> tuple[bool, str]:
     rec.setdefault("start", time.time())
     rec["key"] = lic.key
     _save(rec)
-    return True, f"Thank you! DupeSort is activated for {lic.name}."
+    return True, f"Thank you! DupeSort is activated for {lic.name}, for every user of this computer."
 
 
 def deactivate() -> None:
-    """Remove the key from this computer (the trial doesn't restart)."""
+    """Remove the key from this computer, for every user (the trial doesn't restart)."""
     rec = _load()
     rec.pop("key", None)
     _save(rec)

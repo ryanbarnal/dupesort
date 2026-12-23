@@ -11,6 +11,9 @@ def isolated_dirs(tmp_path, monkeypatch):
     """Keep history and settings out of the real user folders."""
     monkeypatch.setenv("DUPESORT_DATA", str(tmp_path / "_appdata"))
     monkeypatch.setenv("DUPESORT_CONFIG", str(tmp_path / "_config"))
+    # The computer-wide licence folder (made, as an administrator would on Linux).
+    (tmp_path / "_shared").mkdir()
+    monkeypatch.setenv("DUPESORT_SHARED", str(tmp_path / "_shared"))
     monkeypatch.setenv("DUPESORT_NO_UPDATE_CHECK", "1")  # no GitHub calls from tests
 
 
