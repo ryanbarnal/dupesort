@@ -30,7 +30,8 @@ def test_scan_filters_category_hidden_and_duplicates_folder(tmp_path):
 
 def test_exact_duplicates_need_identical_content(tmp_path):
     big = os.urandom(PARTIAL_BYTES * 3)
-    middle_changed = big[:PARTIAL_BYTES + 5] + b"!" + big[PARTIAL_BYTES + 6:]
+    i = PARTIAL_BYTES + 5  # flip one byte (a fixed new byte could equal the random one)
+    middle_changed = big[:i] + bytes([big[i] ^ 0xFF]) + big[i + 1:]
     write(tmp_path / "1.txt", big)
     write(tmp_path / "2.txt", big)
     write(tmp_path / "3.txt", middle_changed)  # same size, same head and tail
